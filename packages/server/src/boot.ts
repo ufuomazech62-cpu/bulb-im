@@ -64,6 +64,8 @@ export interface BootOptions {
   fetchImpl?: typeof fetch;
   /** Override for tests: the payments module to wire instead of importing @open-instinct/payments. */
   payments?: PaymentsModule;
+  /** When false, omit the bash tool (workspace-scoped read/write tools remain). Used for isolated tenants. */
+  shell?: boolean;
 }
 
 export interface BootResult {
@@ -278,7 +280,7 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
     ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
   }) : undefined;
 
-  registry.registerMany(fileTools(state.path("workspace"), { env }));
+  registry.registerMany(fileTools(state.path("workspace"), { env, bash: opts.shell !== false }));
 
   // Web app deploys through Ample: with the deployer's credential, or with an
   // account this agent signs up for itself on the first deploy (AMPLE_SIGNUP=1),

@@ -121,7 +121,7 @@ export class TenantManager {
     return `tg_${chatId.replace(/\D/g, "") || "unknown"}`;
   }
 
-  private async bootTenant(id: string, chatId: string): Promise<TenantEntry> {
+  private async bootTenant(id: string, chatId: string, displayName?: string): Promise<TenantEntry> {
     const record = this.recordFor(id);
     const dataDir = path.join(this.tenantsDir, id);
     mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -132,10 +132,22 @@ export class TenantManager {
     for (const key of Object.keys(env)) {
       if (/^(TELEGRAM_|INKBOX_|WHATSAPP_)/.test(key)) delete env[key];
     }
+    // This runtime belongs to exactly this Telegram user. Bind their own handle as
+    // the owner so they talk to their agent as its owner (commercial Instinct AI),
+    // while the per-tenant state dir keeps them isolated from every other user.
+    // The main agent's owner handle/phone/email must not leak into a tenant.
+    delete env.INSTINCT_OWNER_HANDLE;
+    delete env.INSTINCT_OWNER_PHONE;
+    delete env.INSTINCT_OWNER_EMAIL;
+    delete env.INSTINCT_OWNER_NAME;
+    env.INSTINCT_OWNER_HANDLE = id;
+    if (displayName?.trim()) env.INSTINCT_OWNER_NAME = displayName.trim();
 
     const app = await boot(env, {
       logger: (m: string) => this.opts.logger(`[${id}] ${m}`),
       outbox: this.opts.outboxFor(chatId),
+      // No shell: a tenant's bash could read another tenant's files (same process uid).
+      shell: false,
       ...(this.opts.skillsDir ? { skillsDir: this.opts.skillsDir } : {}),
       ...(this.opts.streamFn ? { streamFn: this.opts.streamFn } : {}),
     });
@@ -154,12 +166,12 @@ export class TenantManager {
     return entry;
   }
 
-  private async entryFor(id: string, chatId: string): Promise<TenantEntry> {
+  private async entryFor(id: string, chatId: string, displayName?: string): Promise<TenantEntry> {
     const live = this.entries.get(id);
     if (live) return live;
     const pending = this.booting.get(id);
     if (pending) return pending;
-    const created = this.bootTenant(id, chatId);
+    const created = this.bootTenant(id, chatId, displayName);
     this.booting.set(id, created);
     try {
       return await created;
@@ -178,7 +190,8 @@ export class TenantManager {
     const id = TenantManager.tenantIdFor(chatId);
     const isNew = !this.welcomed.has(id);
     if (isNew) this.welcomed.add(id); // claim synchronously so a rapid second message cannot double-greet
-    const entry = await this.entryFor(id, chatId);
+    const displayName = typeof message.meta?.pushName === "string" ? (message.meta.pushName as string) : undefined;
+    const entry = await this.entryFor(id, chatId, displayName);
     if (isNew) {
       // First contact: let the AI greet them. Prefix only this turn's text.
       this.opts.logger(`tenants: first message from ${id} — sending AI welcome`);

@@ -191,8 +191,13 @@ function resolveUncapped(msg: InboundMessage, config: InstinctConfig, contacts: 
   }
 
   // Something we do not recognise as a phone or email, for example a bare handle on
-  // a non-A2A channel. Try the handle index before giving up.
+  // a non-A2A channel. A handle explicitly bound to the owner (e.g. a tenant's own
+  // `tg_<id>` in its isolated runtime) is the owner speaking. Otherwise try the
+  // contact index before giving up.
   const handle = normalizeHandle(from);
+  if (handle && config.owner.handles?.some((h) => normalizeHandle(h) === handle)) {
+    return ownerPrincipalOf(config);
+  }
   const byHandle = handle && !isReservedHandle(handle) ? contacts.findByHandle(handle) : undefined;
   if (byHandle) return contactPrincipal(byHandle);
   return strangerPrincipal(msg, from || "unknown");

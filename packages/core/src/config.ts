@@ -50,6 +50,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv): InstinctConfig {
   if (env.INSTINCT_OWNER_NAME?.trim()) cfg.owner.name = env.INSTINCT_OWNER_NAME.trim();
   cfg.owner.phones = splitList(env.INSTINCT_OWNER_PHONE).map(normalizePhone).filter(Boolean);
   cfg.owner.emails = splitList(env.INSTINCT_OWNER_EMAIL).map(normalizeEmail).filter(Boolean);
+  cfg.owner.handles = splitList(env.INSTINCT_OWNER_HANDLE).map(normalizeHandle).filter(Boolean);
   if (/^(1|true|yes)$/i.test((env.INSTINCT_CLAIM_OWNER_ON_FIRST_CONTACT ?? "").trim())) cfg.owner.claimOnFirstContact = true;
   // The claim only works with a one-time code; see owner-claim.ts.
   if (env.INSTINCT_OWNER_CLAIM_CODE?.trim()) cfg.owner.claimCode = env.INSTINCT_OWNER_CLAIM_CODE.trim();
@@ -81,6 +82,7 @@ function withDefaults(raw: Partial<InstinctConfig>): InstinctConfig {
       ...(raw.owner ?? {}),
       phones: (raw.owner?.phones ?? []).map(normalizePhone).filter(Boolean),
       emails: (raw.owner?.emails ?? []).map(normalizeEmail).filter(Boolean),
+      handles: (raw.owner?.handles ?? []).map(normalizeHandle).filter(Boolean),
     },
     agent: { ...d.agent, ...(raw.agent ?? {}) },
     model: { ...d.model, ...(raw.model ?? {}) },
@@ -98,6 +100,12 @@ export function loadConfig(state: StateDir, env: NodeJS.ProcessEnv): InstinctCon
   }
   const cfg = withDefaults(state.readJson<Partial<InstinctConfig>>(FILE, {}));
   if (env.INSTINCT_MODEL?.trim()) cfg.model.primary = env.INSTINCT_MODEL.trim();
+  // A tenant's own channel handle is bound by the operator at boot, not stored in
+  // config.json. Apply it every load so this runtime's sender resolves to owner.
+  if (env.INSTINCT_OWNER_HANDLE?.trim()) {
+    cfg.owner.handles = splitList(env.INSTINCT_OWNER_HANDLE).map(normalizeHandle).filter(Boolean);
+  }
+  if (env.INSTINCT_OWNER_NAME?.trim()) cfg.owner.name = env.INSTINCT_OWNER_NAME.trim();
   return cfg;
 }
 

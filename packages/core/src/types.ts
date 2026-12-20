@@ -227,6 +227,8 @@ export interface OwnerProfile {
   name: string;
   phones: string[];
   emails: string[];
+  /** Channel handles bound to the owner (e.g. `tg_<telegram id>` for a tenant whose own agent this is). */
+  handles?: string[];
   timezone: string;
   city?: string;
   /** Free-form facts the owner wants the agent to know, shown to the owner only. */
