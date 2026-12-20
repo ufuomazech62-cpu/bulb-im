@@ -5,12 +5,15 @@ as **Moat Assist** on this VM. One agent, its own computer, and a trusted networ
 
 ## Running now
 
+- GitHub fork: `https://github.com/ufuomazech62-cpu/moat-assist`, branch `moat-assist` (default)
 - Container: `moat-assist-agent` (bind-mounted prebuilt runtime at `/srv/moat-assist/build`)
 - Repo (local fork, branch `moat-assist`): `/srv/moat-assist/repo`
 - Config/secrets: `/srv/moat-assist/config/env.sh` (mode 600), data: `/srv/moat-assist/data`
 - Endpoint: `http://127.0.0.1:18789` — `GET /health`, `POST /chat`, `GET /status`
 - Model: `openai-compatible/deepseek-ai-deepseek-v4-1-flash-1214` via `https://api.packet.ai/v1`
   (reuses the key already on this VM). Live chat verified end to end.
+- **iMessage is live.** Inkbox identity `@moat-assist` provisioned, tunnel up at
+  `https://moat-assist.inkboxwire.com`, webhook subscription active. 36 tools loaded.
 
 Control it with `moatctl`:
 
@@ -33,7 +36,7 @@ the console outbox (`moatctl logs`). Add only what you want:
 | Channel | Status in this fork | What to set |
 |---|---|---|
 | **HTTP /chat** (dashboard/chat) | Working now | Chat token (already set). No extra key. |
-| **iMessage / SMS / email** | Supported via Inkbox | `INKBOX_ADMIN_API_KEY` (inkbox.ai console) to provision, then `INKBOX_API_KEY`, `INKBOX_AGENT_HANDLE`, `INKBOX_IDENTITY_ID`. Set `INSTINCT_TUNNEL=1` to open the webhook tunnel on first boot, or subscribe your own webhook. Then `moatctl restart`. |
+| **iMessage / SMS / email** | **Live now** | Identity `@moat-assist` provisioned with the admin key. Secrets in `/data/secrets/inkbox.json`, env in `config/env.sh`, tunnel + webhook active. To connect your iMessage: text `connect @moat-assist` to **+15572341193**, then say hi in the new thread. |
 | **WhatsApp** | Supported via Baileys linked device | Set `WHATSAPP_PHONE` to the agent's own number (use a dedicated WhatsApp Business number, not your personal account). On first start the log prints a pairing code: phone → Settings → Linked devices → Link a device → Link with phone number. That phone must open WhatsApp at least every 14 days. |
 | **Telegram** | Not implemented as a channel | Only a source label (`telegram`) exists in the type definitions; there is no inbound/outbound Telegram transport in this fork. Do not plan on Telegram without building an adapter. |
 
@@ -46,9 +49,8 @@ Optional capabilities:
 
 ## Notes
 
-- No GitHub credentials are available in this sandbox or on the VM, so the fork is local only:
-  branch `moat-assist` with `upstream` pointing at the original repo. To publish it, run
-  `git remote add origin <your-fork-url> && git push -u origin moat-assist` from `/srv/moat-assist/repo`.
+- GitHub fork published at `github.com/ufuomazech62-cpu/moat-assist`, default branch `moat-assist`.
+  The old `main` (Bulb iM) is left untouched. `upstream` points at the original open-instinct repo.
 - The Docker build from source is not feasible here: the sandbox Docker uses the `vfs` driver on a
   9.8G partition, and the VM root disk is ~98% full. Deployment uses a prebuilt runtime bind mount
   instead. Once disk is freed, `docker compose -f deploy/docker-compose.yml up --build` in the repo
