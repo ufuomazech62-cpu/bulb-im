@@ -106,11 +106,11 @@ const STRANGERS_FILE = "strangers.json";
 const CONVERSATIONS_FILE = "conversations.json";
 const APPROVED_FILE = "approved.json";
 const PENDING_REPLIES_FILE = "pending-replies.json";
-const DELIVERABLE: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp", "email", "a2a"]);
+const DELIVERABLE: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp", "telegram", "email", "a2a"]);
 /** Channels where the sender's identity is bound to the carrier or the process, so an owner reply can settle an approval. */
 const APPROVAL_CHANNELS: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp", "chat"]);
 /** Phone text threads: where owner notices go when the owner last wrote from one. */
-const TEXT_THREADS: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp"]);
+const TEXT_THREADS: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp", "telegram"]);
 const CHANNELS: ReadonlySet<string> = new Set(["imessage", "sms", "whatsapp", "telegram", "email", "a2a", "chat", "scheduled", "system"]);
 const REPLY_TOOL = "reply_instinct";
 const PROCESSING_FILE = "processing-events.json";

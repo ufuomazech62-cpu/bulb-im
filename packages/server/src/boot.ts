@@ -52,6 +52,7 @@ import { createSkillCatalog, formatSkillsIndex, loadSkillTool, ownerSkillsDir, r
 const SKILLS_REFRESH_MS = 30_000;
 import { ChannelRouter, whatsappEnabled } from "./whatsapp.js";
 import { TelegramChannel, telegramEnabled } from "./telegram.js";
+import { TenantManager, TenantTelegramOutbox } from "./tenants.js";
 
 export interface BootOptions {
   streamFn?: StreamFn;
@@ -175,18 +176,34 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
     : undefined;
   if (whatsapp) outbox = new ChannelRouter(outbox, { whatsapp });
 
-  // Telegram: the agent's own bot, one-to-one with customers. Official Bot API over HTTP,
-  // no linked device. Replies on the telegram channel go through it.
+  // Telegram: multi-tenant. One shared bot; each Telegram user is auto-registered as a
+  // tenant with their own isolated runtime + state directory. First contact gets an AI
+  // welcome. Sub-agents boot with the wire channels stripped so they cannot start a
+  // second bot/tunnel/Inkbox; they reply through the shared bot via TenantTelegramOutbox.
+  let tenantManager: TenantManager | undefined;
   let telegramInbox: DurableInbox<InboundMessage> | undefined;
   const telegram = telegramEnabled(env)
     ? new TelegramChannel({
         token: env.TELEGRAM_BOT_TOKEN!.trim(),
         mediaDir: state.path("workspace", "inbound"),
-        onInbound: (message) => void telegramInbox?.enqueue(message.id, message),
+        onInbound: (message) => {
+          if (tenantManager) void tenantManager.handle(message);
+          else void telegramInbox?.enqueue(message.id, message);
+        },
         logger: log,
       })
     : undefined;
-  if (telegram) outbox = new ChannelRouter(outbox, { telegram });
+  if (telegram) {
+    tenantManager = new TenantManager({
+      rootDataDir: state.root,
+      env,
+      logger: log,
+      outboxFor: (chatId) => new TenantTelegramOutbox(telegram, chatId),
+      ...(opts.skillsDir ? { skillsDir: opts.skillsDir } : {}),
+      ...(opts.streamFn ? { streamFn: opts.streamFn } : {}),
+    });
+    outbox = new ChannelRouter(outbox, { telegram });
+  }
 
   const registry = new ToolRegistry();
   const promptSections: string[] = [];
@@ -490,14 +507,6 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
   }
 
   if (telegram) {
-    telegramInbox = new DurableInbox<InboundMessage>({
-      file: state.path("telegram-inbox.json"),
-      handle: async (message) => {
-        await runtime.handleInbound(message, { waitForCompletion: true });
-      },
-      onError: (id, status) => log(`Telegram message ${id}: ${status}`),
-    });
-    telegramInbox.start();
     await safely(log, "telegram", () => telegram.start());
   }
 
@@ -546,6 +555,7 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
         await whatsappInbox?.close();
       });
       await safely(log, "telegram close", async () => {
+        await tenantManager?.close();
         await telegram?.stop();
         await telegramInbox?.close();
       });
