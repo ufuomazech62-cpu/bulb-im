@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/assets/brand/wordmark.png" alt="Open Instinct" width="620"></p>
+<p align="center"><h1 align="center">Moat Assist</h1></p>
 
-<p align="center">An open-source personal agent you text. It has its own computer, does real tasks, and coordinates with the agents of the people you trust.<br>A from-scratch, documented clone of <a href="docs/research/INSTINCT.md">Instinct</a>, built so anyone can run one.</p>
+<p align="center">An open personal agent you text. It has its own computer, does real tasks, and coordinates with the agents of the people you trust.</p>
 
-<p align="center"><img src="docs/assets/screenshots/imessage-mock.png" alt="Three iMessage threads with the agent" width="1000"></p>
+<p align="center"><sub>A fork of <a href="https://github.com/mariagorskikh/open-instinct">open-instinct</a> by Maria Gorskikh, MIT licensed. Renamed and self-hosted as Moat Assist; the protocol, permissions and keys docs below still apply.</sub></p>
 
 ## How it works
 

@@ -14,12 +14,15 @@
 #
 # It answers on http://localhost:8787 and relays Inkbox webhooks to Maritime-hosted agents.
 # It is published on every interface on purpose: Inkbox has to reach it.
+name: moat-assist
+
 services:
   agent:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.agent
-    image: open-instinct-agent:local
+    image: moat-assist-agent:local
+    container_name: moat-assist-agent
     env_file:
       - .env
     environment:
@@ -36,7 +39,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.gateway
-    image: open-instinct-gateway:local
+    image: moat-assist-gateway:local
+    container_name: moat-assist-gateway
     env_file:
       - .env
     profiles: ["gateway"]
