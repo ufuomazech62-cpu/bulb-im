@@ -111,7 +111,7 @@ const DELIVERABLE: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp"
 const APPROVAL_CHANNELS: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp", "chat"]);
 /** Phone text threads: where owner notices go when the owner last wrote from one. */
 const TEXT_THREADS: ReadonlySet<Channel> = new Set(["imessage", "sms", "whatsapp"]);
-const CHANNELS: ReadonlySet<string> = new Set(["imessage", "sms", "whatsapp", "email", "a2a", "chat", "scheduled", "system"]);
+const CHANNELS: ReadonlySet<string> = new Set(["imessage", "sms", "whatsapp", "telegram", "email", "a2a", "chat", "scheduled", "system"]);
 const REPLY_TOOL = "reply_instinct";
 const PROCESSING_FILE = "processing-events.json";
 const CLAIM_ATTEMPTS_FILE = "owner-claim-attempts.json";

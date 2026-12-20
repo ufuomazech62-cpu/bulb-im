@@ -214,6 +214,7 @@ function channelSection(channel: Channel): string {
     case "imessage":
     case "sms":
     case "whatsapp":
+    case "telegram":
       lines.push(
         "This is a text thread. Keep replies short, like a capable friend texting. No markdown, no headings, no bullet lists, no bold. One idea per message. Use plain line breaks when you must list things. Ask one question at a time.",
       );

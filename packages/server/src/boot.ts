@@ -51,6 +51,7 @@ import { createSkillCatalog, formatSkillsIndex, loadSkillTool, ownerSkillsDir, r
 /** How often the skill folders are re-read; an owner-installed skill shows up within this. */
 const SKILLS_REFRESH_MS = 30_000;
 import { ChannelRouter, whatsappEnabled } from "./whatsapp.js";
+import { TelegramChannel, telegramEnabled } from "./telegram.js";
 
 export interface BootOptions {
   streamFn?: StreamFn;
@@ -173,6 +174,19 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
       })
     : undefined;
   if (whatsapp) outbox = new ChannelRouter(outbox, { whatsapp });
+
+  // Telegram: the agent's own bot, one-to-one with customers. Official Bot API over HTTP,
+  // no linked device. Replies on the telegram channel go through it.
+  let telegramInbox: DurableInbox<InboundMessage> | undefined;
+  const telegram = telegramEnabled(env)
+    ? new TelegramChannel({
+        token: env.TELEGRAM_BOT_TOKEN!.trim(),
+        mediaDir: state.path("workspace", "inbound"),
+        onInbound: (message) => void telegramInbox?.enqueue(message.id, message),
+        logger: log,
+      })
+    : undefined;
+  if (telegram) outbox = new ChannelRouter(outbox, { telegram });
 
   const registry = new ToolRegistry();
   const promptSections: string[] = [];
@@ -475,6 +489,18 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
     await safely(log, "whatsapp", () => whatsapp.start());
   }
 
+  if (telegram) {
+    telegramInbox = new DurableInbox<InboundMessage>({
+      file: state.path("telegram-inbox.json"),
+      handle: async (message) => {
+        await runtime.handleInbound(message, { waitForCompletion: true });
+      },
+      onError: (id, status) => log(`Telegram message ${id}: ${status}`),
+    });
+    telegramInbox.start();
+    await safely(log, "telegram", () => telegram.start());
+  }
+
   let sync: ScheduleSync | undefined;
   if (env.MARITIME_BACKEND_URL && env.MARITIME_INTERNAL_TOKEN && env.MARITIME_AGENT_ID) {
     sync = createScheduleSync({
@@ -518,6 +544,10 @@ export async function boot(env: NodeJS.ProcessEnv, opts: BootOptions = {}): Prom
       await safely(log, "whatsapp close", async () => {
         await whatsapp?.stop();
         await whatsappInbox?.close();
+      });
+      await safely(log, "telegram close", async () => {
+        await telegram?.stop();
+        await telegramInbox?.close();
       });
       sync?.stop();
       await safely(log, "computer close", () => computer?.close());
