@@ -51,7 +51,8 @@ Optional capabilities:
 - **Web search**: works keyless (DuckDuckGo HTML); add `BRAVE_SEARCH_API_KEY` for better results.
 - **Other free models** available on the key include `nvidia/nemotron-3.5-lightning:free`
   (1M context), `liquid/lfm-3-1.7b:free`, `recursive/flint-v1.1:free` and
-  `z-ai/glm-5.3:free` (rate-limited). `langchain/raven-1:free` is NOT a chat model: it only
+  `z-ai/glm-5.3:free` and `~z-ai/glm-latest:free` (both 12/12 rate-limited upstream, same
+  shared-pool issue as intellect-4). `langchain/raven-1:free` is NOT a chat model: it only
   works on OpenRouter's `/decisions` endpoint and cannot run an agent.
 - **Paid models**: add OpenRouter credits and set `INSTINCT_MODEL` to any paid slug, e.g.
   `openai-compatible/anthropic/claude-sonnet-4.5`.
