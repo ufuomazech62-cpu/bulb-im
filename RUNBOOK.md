@@ -10,11 +10,11 @@ as **Moat Assist** on this VM. One agent, its own computer, and a trusted networ
 - Repo (local fork, branch `moat-assist`): `/srv/moat-assist/repo`
 - Config/secrets: `/srv/moat-assist/config/env.sh` (mode 600), data: `/srv/moat-assist/data`
 - Endpoint: `http://127.0.0.1:18789` — `GET /health`, `POST /chat`, `GET /status`
-- Model: `openai-compatible/prime-intellect/intellect-4:free` via `https://openrouter.ai/api/v1`
-  with the OpenRouter key in `config/env.sh`. Live chat verified end to end. Note: the free tier
-  is intermittently rate-limited by the shared upstream pool (roughly 1 in 4 calls succeed);
-  set a billing key on OpenRouter to use `prime-intellect/intellect-4` (paid, ~$0.10/$0.40 per
-  million tokens) for reliable replies.
+- Model: `openai-compatible/openrouter/free` via `https://openrouter.ai/api/v1` with the
+  OpenRouter key in `config/env.sh`. OpenRouter's auto-routing free tier: reliable in testing
+  (4/4 chats answered, tool calling verified), 200k context. The earlier
+  `prime-intellect/intellect-4:free` was switched out because its shared upstream pool was
+  rate-limiting roughly 3 of every 4 calls.
 - **iMessage is live.** Inkbox identity `@moat-assist` provisioned, tunnel up at
   `https://moat-assist.inkboxwire.com`, webhook subscription active. 36 tools loaded.
 
@@ -49,8 +49,12 @@ Optional capabilities:
 - **Payments (Stripe Link wallet)**: needs `LINK_CLIENT_ID`, `LINK_CLIENT_SECRET`, `STRIPE_PUBLISHABLE_KEY`.
 - **Computer use**: currently `INSTINCT_COMPUTER=none`; set `MARITIME_API_KEY` for hosted desktop tools.
 - **Web search**: works keyless (DuckDuckGo HTML); add `BRAVE_SEARCH_API_KEY` for better results.
-- **More reliable model**: add OpenRouter credits and switch `INSTINCT_MODEL` to the paid
-  `openai-compatible/prime-intellect/intellect-4` (same quality, no shared free-tier throttling).
+- **Other free models** available on the key include `nvidia/nemotron-3.5-lightning:free`
+  (1M context), `liquid/lfm-3-1.7b:free`, `recursive/flint-v1.1:free` and
+  `z-ai/glm-5.3:free` (rate-limited). `langchain/raven-1:free` is NOT a chat model: it only
+  works on OpenRouter's `/decisions` endpoint and cannot run an agent.
+- **Paid models**: add OpenRouter credits and set `INSTINCT_MODEL` to any paid slug, e.g.
+  `openai-compatible/anthropic/claude-sonnet-4.5`.
 
 ## Notes
 
